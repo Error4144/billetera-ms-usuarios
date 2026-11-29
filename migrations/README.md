@@ -8,6 +8,11 @@ aplicarla sobre una base existente. No borrar volúmenes para adoptar este esque
 instancias. Los tokens permanecen en sesiones como hashes; no se añade una tabla
 de consentimiento de IA en esta entrega. Las migraciones ya aplicadas no se editan.
 
+000003_outbox_dispatch.sql añade el índice de pendientes por propietario/fecha/ID
+usado por el publicador Kafka. No modifica ni elimina filas existentes. Aplicar
+la nueva migración antes de arrancar el servidor actualizado; ahora hay tres
+versiones SQL cuyo checksum se comprueba al iniciar.
+
 Los defaults de preferencias siguen RF-08 y están pendientes de coordinación con
 la demo. El SQL usa una transacción y falla ante tablas existentes para evitar
 ocultar diferencias. cmd/migrate ejecuta las migraciones embebidas en una sola

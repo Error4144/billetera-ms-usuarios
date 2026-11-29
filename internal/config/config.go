@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -13,11 +14,15 @@ import (
 )
 
 type Config struct {
-	GRPCPort     int
-	Postgres     *pgxpool.Config
-	KafkaBrokers []string
-	SessionTTL   time.Duration
-	SessionIdle  time.Duration
+	GRPCPort      int
+	Postgres      *pgxpool.Config
+	KafkaBrokers  []string
+	SessionTTL    time.Duration
+	SessionIdle   time.Duration
+	OutboxEnabled bool
+	OutboxTopic   string
+	OutboxPoll    time.Duration
+	OutboxTimeout time.Duration
 }
 
 func valueOrDefault(name, fallback string) string {
@@ -62,7 +67,24 @@ func Load() (Config, error) {
 	if err != nil || idle <= 0 || idle > ttl {
 		return Config{}, fmt.Errorf("SESSION_IDLE_TIMEOUT debe ser positiva y no superar SESSION_TTL")
 	}
-	return Config{GRPCPort: grpcPort, Postgres: postgres, KafkaBrokers: brokers, SessionTTL: ttl, SessionIdle: idle}, nil
+	enabled, err := strconv.ParseBool(valueOrDefault("OUTBOX_ENABLED", "true"))
+	if err != nil {
+		return Config{}, fmt.Errorf("OUTBOX_ENABLED debe ser booleano")
+	}
+	topic := valueOrDefault("KAFKA_USUARIOS_TOPIC", "billetera.usuarios.eventos.v1")
+	if len(topic) > 249 || topic == "." || topic == ".." || !regexp.MustCompile(`^[a-zA-Z0-9._-]+$`).MatchString(topic) {
+		return Config{}, fmt.Errorf("KAFKA_USUARIOS_TOPIC inválido")
+	}
+	poll, err := time.ParseDuration(valueOrDefault("OUTBOX_POLL_INTERVAL", "1s"))
+	if err != nil || poll < 100*time.Millisecond || poll > time.Minute {
+		return Config{}, fmt.Errorf("OUTBOX_POLL_INTERVAL debe estar entre 100ms y 1m")
+	}
+	timeout, err := time.ParseDuration(valueOrDefault("OUTBOX_PUBLISH_TIMEOUT", "5s"))
+	if err != nil || timeout < time.Second || timeout > 30*time.Second {
+		return Config{}, fmt.Errorf("OUTBOX_PUBLISH_TIMEOUT debe estar entre 1s y 30s")
+	}
+	return Config{GRPCPort: grpcPort, Postgres: postgres, KafkaBrokers: brokers, SessionTTL: ttl, SessionIdle: idle,
+		OutboxEnabled: enabled, OutboxTopic: topic, OutboxPoll: poll, OutboxTimeout: timeout}, nil
 }
 
 // LoadDatabase lets migrations connect without requiring unrelated transports.

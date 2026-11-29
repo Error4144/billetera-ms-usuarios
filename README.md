@@ -2,9 +2,11 @@
 
 - [Entrega al equipo: cambios, implementación y pendientes](docs/ENTREGA_EQUIPO.md).
 - [Guía conjunta versionada en BFF](../billetera-bff-graphql/docs/INTEGRACION_LOCAL.md).
+- [Contrato de eventos publicados](contracts/events/README.md).
+- [Publicador Kafka: garantías, configuración y pruebas](docs/PUBLICACION_KAFKA.md).
 
 Servicio de identidad y preferencias de Billetera Virtual, implementado con Go,
-gRPC y PostgreSQL propio. Publicará eventos en Kafka para los consumidores
+gRPC y PostgreSQL propio. Publica eventos en Kafka para los consumidores
 definidos por la topología del proyecto.
 
 ## Estado actual
@@ -14,7 +16,9 @@ preferencias por gRPC con TLS mutuo. Registro y cambios de preferencias guardan
 su evento pendiente en la misma transacción. Contraseñas usan Argon2id; sesiones
 persisten únicamente el hash del token y vencen por duración e inactividad.
 La identidad del BFF se valida desde su certificado. El BFF y el frontend ya
-integran este alcance. Publicación Kafka y consentimiento de IA siguen pendientes.
+integran este alcance. El publicador de outbox está implementado y validado con
+Kafka real. Notificaciones ya consume esos eventos con inbox y control de versiones;
+el consumidor de Transacciones y el consentimiento de IA siguen pendientes.
 
 La primera entrega se describe en [Primera entrega](docs/PRIMERA_ENTREGA.md).
 El contrato de esta entrega está en [usuarios.proto](proto/billetera/usuarios/v1/usuarios.proto).
@@ -27,7 +31,8 @@ Las comprobaciones y límites del entorno están en [Entorno](docs/ENTORNO.md).
 
 ## Desarrollo local de Usuarios
 
-`compose.dev.yaml` levanta PostgreSQL, Usuarios, BFF y frontend. PostgreSQL usa un volumen propio
+`compose.dev.yaml` levanta Usuarios, BFF, frontend, Notificaciones, sus bases y Kafka.
+PostgreSQL de Usuarios usa un volumen propio
 y puerto local 55431; gRPC se publica solo en 127.0.0.1:50051. Requiere un `.env` privado con POSTGRES_HOST=127.0.0.1,
 POSTGRES_PORT=55431, POSTGRES_DB=billetera_usuarios, POSTGRES_USER y una contraseña
 propia. Para este entorno local POSTGRES_SSLMODE=disable; no usarlo en despliegues

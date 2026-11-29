@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"billetera.local/ms-usuarios/internal/config"
+	"billetera.local/ms-usuarios/internal/outbox"
 	"billetera.local/ms-usuarios/internal/rpc"
 	"billetera.local/ms-usuarios/internal/users"
 	"billetera.local/ms-usuarios/migrations"
@@ -74,6 +75,13 @@ func run(ctx context.Context, cfg config.Config) error {
 		return err
 	}
 	defer listener.Close()
+	if cfg.OutboxEnabled {
+		sender := outbox.NewKafkaSender(cfg.KafkaBrokers, cfg.OutboxTopic, cfg.OutboxTimeout)
+		worker, stopWorker := context.WithCancel(ctx)
+		finished := make(chan struct{})
+		go func() { defer close(finished); outbox.New(pool, sender, cfg.OutboxTimeout).Run(worker, cfg.OutboxPoll) }()
+		defer func() { stopWorker(); <-finished; _ = sender.Close() }()
+	}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	fmt.Printf("Usuarios gRPC escuchando en :%d con TLS mutuo\n", cfg.GRPCPort)

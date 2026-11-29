@@ -1,0 +1,36 @@
+name: billetera-usuarios-kafka-test
+services:
+  postgres-test:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: billetera_usuarios_test
+      POSTGRES_USER: outbox_test
+      POSTGRES_PASSWORD: ${USUARIOS_KAFKA_TEST_PASSWORD:?Define test password}
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U outbox_test -d billetera_usuarios_test']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  kafka:
+    image: apache/kafka:4.3.2
+    environment:
+      CLUSTER_ID: aLdM0nGvR8Ks7kPdj4sJrg
+      KAFKA_NODE_ID: '1'
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: '1'
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    healthcheck:
+      test: [CMD-SHELL, 'KAFKA_HEAP_OPTS="-Xms64m -Xmx128m" /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list']
+      interval: 3s
+      timeout: 10s
+      retries: 30

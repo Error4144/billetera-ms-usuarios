@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:billetera:usuarios:eventos:v1",
+  "title": "Contrato candidato del publicador de Usuarios v1",
+  "description": "La implementaci?n actual solo guarda outbox. Igualdad de IDs y l?mites int64 requieren validaci?n sem?ntica.",
+  "allOf": [
+    {
+      "type": "object",
+      "required": [
+        "eventoId",
+        "tipo",
+        "versionEsquema",
+        "ocurridoEn",
+        "usuarioId",
+        "agregadoTipo",
+        "agregadoId",
+        "correlacionId",
+        "datos"
+      ],
+      "properties": {
+        "eventoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "versionEsquema": {
+          "const": 1,
+          "type": "integer"
+        },
+        "ocurridoEn": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "usuarioId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "agregadoTipo": {
+          "type": "string"
+        },
+        "agregadoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "correlacionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "datos": {
+          "type": "object"
+        }
+      }
+    }
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "tipo": {
+          "const": "UsuarioRegistrado"
+        },
+        "agregadoTipo": {
+          "const": "Usuario"
+        },
+        "datos": {
+          "type": "object"
+        }
+      }
+    },
+    {
+      "properties": {
+        "tipo": {
+          "const": "PreferenciasActualizadas"
+        },
+        "agregadoTipo": {
+          "const": "Usuario"
+        },
+        "datos": {
+          "type": "object",
+          "required": [
+            "versionPreferencias",
+            "zonaHorariaCambio"
+          ],
+          "properties": {
+            "versionPreferencias": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "zonaHorariaCambio": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

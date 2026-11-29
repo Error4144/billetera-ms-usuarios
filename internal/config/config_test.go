@@ -17,6 +17,27 @@ func environment(t *testing.T) {
 	}
 	t.Setenv("SESSION_TTL", "24h")
 	t.Setenv("SESSION_IDLE_TIMEOUT", "30m")
+	t.Setenv("OUTBOX_ENABLED", "true")
+	t.Setenv("KAFKA_USUARIOS_TOPIC", "billetera.usuarios.eventos.v1")
+	t.Setenv("OUTBOX_POLL_INTERVAL", "1s")
+	t.Setenv("OUTBOX_PUBLISH_TIMEOUT", "5s")
+}
+
+func TestOutboxSettings(t *testing.T) {
+	environment(t)
+	cfg, err := Load()
+	if err != nil || !cfg.OutboxEnabled || cfg.OutboxPoll != time.Second || cfg.OutboxTimeout != 5*time.Second {
+		t.Fatal("invalid publisher defaults")
+	}
+	for _, pair := range [][2]string{{"OUTBOX_ENABLED", "invalid"}, {"KAFKA_USUARIOS_TOPIC", ".."}, {"KAFKA_USUARIOS_TOPIC", "invalid topic"}, {"OUTBOX_POLL_INTERVAL", "0s"}, {"OUTBOX_PUBLISH_TIMEOUT", "31s"}} {
+		t.Run(pair[0]+pair[1], func(t *testing.T) {
+			environment(t)
+			t.Setenv(pair[0], pair[1])
+			if _, err := Load(); err == nil {
+				t.Fatal("invalid publisher configuration accepted")
+			}
+		})
+	}
 }
 
 func TestSessionPolicy(t *testing.T) {

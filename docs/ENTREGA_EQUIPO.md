@@ -4,6 +4,11 @@ Estado del 26 de noviembre de 2026. Esta guía describe lo implementado, sus lí
 y cómo continuar. [Alcance acordado](ALCANCE_ACORDADO.md) conserva la decisión de
 trabajo del proyecto universitario; [Autenticación](AUTENTICACION.md) detalla la política.
 
+Actualización del 29 de noviembre: el publicador de la outbox ya envía ambos
+eventos a Kafka con confirmación, reintentos y entrega al menos una vez. Ver
+[PUBLICACION_KAFKA](PUBLICACION_KAFKA.md) para aplicar la tercera migración y
+ejecutar las pruebas aisladas de broker detenido/reiniciado.
+
 ## Qué se avanzó
 
 El servicio pasó de comprobar variables y terminar a atender ocho operaciones
@@ -61,8 +66,13 @@ Importes gRPC int64 y versiones deben leerse sin pérdida de precisión en otros
 
 ## Ejecutar y comprobar
 
-La guía reproducible de los tres repositorios se versiona en el BFF:
+La guía reproducible del entorno conjunto se versiona en el BFF:
 [INTEGRACION_LOCAL.md](../../billetera-bff-graphql/docs/INTEGRACION_LOCAL.md).
+
+Actualización del 29 de noviembre: compose.dev.yaml incorpora Notificaciones y
+su PostgreSQL propio. El BFF monta certificados independientes para ambos canales
+mTLS. La sesión de Usuarios autoriza las operaciones GraphQL de Notificaciones;
+Usuarios no consulta su base ni recibe nuevas operaciones por este cambio.
 Requiere clones hermanos con esos nombres. Para Usuarios, los comandos relevantes son:
 
 ```powershell
@@ -76,14 +86,15 @@ test-docker requiere la base separada billetera_usuarios_test y crea esquemas
 temporales, que limpia al finalizar. No limpia las cuentas de desarrollo. Se
 verificaron registro concurrente, rollback, límites, expiración, sesiones
 independientes, aislamiento y conflictos de perfil/preferencias con PostgreSQL y
-gRPC reales. Cobertura local registrada: 83,9 % en internal y migrations; excluye
+gRPC reales. Cobertura de la etapa previa de identidad: 83,9 % en internal y migrations; excluye
 comandos y código generado. CI exige 60 %; su ejecución remota no fue comprobada.
 
 ## Qué falta y quién debe coordinarlo
 
-- **Usuarios + responsables de Kafka:** implementar el publicador de outbox,
-  reintentos y confirmación; acordar tópicos/esquemas con sus consumidores.
-  Hoy se guardan eventos, pero no se envían a Kafka.
+- **Usuarios + responsables de Kafka:** publicador implementado y probado;
+  coordinar tópicos/esquemas con consumidores pendientes, que deberán deduplicar
+  por eventoId y manejar versiones. Notificaciones ya implementa ese consumidor;
+  falta coordinar el consumidor de Transacciones y las observaciones financieras.
 - **Usuarios + Transacciones/Agente:** definir consultas mínimas y permisos para
   lectores internos. Sus identidades aún no están autorizadas por el servidor.
 - **Usuarios + BFF + Agente:** consentimiento IA pendiente para integrar el LLM;
