@@ -37,6 +37,8 @@ type Registrar interface {
 	UpdateProfile(context.Context, string, string, int64) (users.Profile, error)
 	GetPreferences(context.Context, string) (users.Preferences, error)
 	UpdatePreferences(context.Context, string, users.Preferences, int64) (users.Preferences, error)
+	GetAssistantConsent(context.Context, string) (users.AssistantConsent, error)
+	SetAssistantConsent(context.Context, string, bool, int64) (users.AssistantConsent, error)
 }
 
 var _ Registrar = (*users.Service)(nil)
@@ -160,6 +162,41 @@ func (h *handler) UpdatePreferences(ctx context.Context, request *pb.UpdatePrefe
 		return nil, protocolError(err)
 	}
 	return preferencesResponse(result), nil
+}
+
+func assistantConsentResponse(consent users.AssistantConsent) *pb.AssistantConsent {
+	result := &pb.AssistantConsent{Granted: consent.Granted, Version: consent.Version}
+	if consent.UpdatedAt != nil {
+		result.UpdatedAt = timestamppb.New(*consent.UpdatedAt)
+	}
+	return result
+}
+
+func (h *handler) GetAssistantConsent(ctx context.Context, _ *emptypb.Empty) (*pb.AssistantConsent, error) {
+	token, err := sessionToken(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result, err := h.registrar.GetAssistantConsent(ctx, token)
+	if err != nil {
+		return nil, protocolError(err)
+	}
+	return assistantConsentResponse(result), nil
+}
+
+func (h *handler) SetAssistantConsent(ctx context.Context, request *pb.SetAssistantConsentRequest) (*pb.AssistantConsent, error) {
+	token, err := sessionToken(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if request.Granted == nil {
+		return nil, protocolError(users.ErrInvalid)
+	}
+	result, err := h.registrar.SetAssistantConsent(ctx, token, request.GetGranted(), request.GetExpectedVersion())
+	if err != nil {
+		return nil, protocolError(err)
+	}
+	return assistantConsentResponse(result), nil
 }
 
 type Pinger interface{ Ping(context.Context) error }

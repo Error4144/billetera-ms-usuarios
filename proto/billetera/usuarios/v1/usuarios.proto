@@ -20,6 +20,8 @@ service UsersService {
   rpc UpdateProfile(UpdateProfileRequest) returns (UserProfile);
   rpc GetPreferences(google.protobuf.Empty) returns (UserPreferences);
   rpc UpdatePreferences(UpdatePreferencesRequest) returns (UserPreferences);
+  rpc GetAssistantConsent(google.protobuf.Empty) returns (AssistantConsent);
+  rpc SetAssistantConsent(SetAssistantConsentRequest) returns (AssistantConsent);
 }
 
 message RegisterUserRequest {
@@ -85,4 +87,15 @@ message UpdatePreferencesRequest {
   string time_zone = 3;
   int64 micro_expense_maximum_amount = 4;
   int32 micro_expense_minimum_count = 5;
+}
+
+message AssistantConsent {
+  bool granted = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp updated_at = 3;
+}
+
+message SetAssistantConsentRequest {
+  optional bool granted = 1;
+  int64 expected_version = 2;
 }
