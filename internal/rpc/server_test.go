@@ -52,6 +52,12 @@ func (f fakeRegistrar) GetPreferences(context.Context, string) (users.Preference
 func (f fakeRegistrar) UpdatePreferences(context.Context, string, users.Preferences, int64) (users.Preferences, error) {
 	return users.Preferences{}, users.ErrUnauthenticated
 }
+func (f fakeRegistrar) GetAssistantConsent(context.Context, string) (users.AssistantConsent, error) {
+	return users.AssistantConsent{}, users.ErrUnauthenticated
+}
+func (f fakeRegistrar) SetAssistantConsent(context.Context, string, bool, int64) (users.AssistantConsent, error) {
+	return users.AssistantConsent{}, users.ErrUnauthenticated
+}
 
 func (f fakeRegistrar) Register(context.Context, users.RegisterInput) (users.Registration, error) {
 	if f.panicNow {
